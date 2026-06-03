@@ -1,0 +1,258 @@
+# ADVANCED FEATURES SPECIFICATION FOR PROMPTPILOT
+
+Add three advanced features to existing Python modules.
+These enhance the AI side with Cost Analysis, Quality Scoring, and Multi-Model Comparison.
+
+## FEATURE 1: COST ANALYSIS
+## ADD TO: recommender.py
+
+Add pricing data and cost calculation functions to recommender.py
+
+MODEL_PRICING dictionary (add to top of file):
+```
+MODEL_PRICING = {
+    "Kimi K2.6": 0.30,
+    "Qwen3 32B": 0.30,
+    "Llama 3.1 8B": 0.30,
+    "Claude Sonnet 4.6": 3.00,
+    "Gemini 3.5 Flash": 2.50,
+    "Mistral Medium 3.5": 2.70,
+    "Claude Opus 4.8": 15.00,
+    "GPT-5.5": 15.00,
+    "GLM-5.1": 5.00,
+    "MiMo V2.5 Pro": 8.00,
+}
+```
+
+Add function to recommender.py:
+```python
+def calculate_cost_analysis(prompt_text: str, models_list: list) -> dict
+    Purpose: Calculate and compare costs across recommended models
+    
+    Input:
+    - prompt_text: the prompt to analyze (string)
+    - models_list: list of recommended model dicts from recommend()
+    
+    Logic:
+    1. Estimate tokens in prompt_text (use len(text) / 4)
+    2. For each model in models_list:
+       - Look up price in MODEL_PRICING
+       - Calculate cost: (tokens / 1_000_000) * price_per_million
+    3. Calculate savings: most_expensive_cost - cheapest_cost
+    4. Return detailed cost breakdown
+    
+    Return format:
+    {
+        "token_count": int,
+        "costs_per_model": [
+            {"name": "Model", "cost_per_call": 0.0003, "cost_per_100_calls": 0.03},
+            ...
+        ],
+        "savings_potential": {"amount": 0.137, "percentage": 95},
+        "recommendation": "Use Kimi K2.6 to save 95%"
+    }
+```
+
+Update recommend() function:
+- Add cost_analysis field to returned dict
+- Call calculate_cost_analysis() before returning
+- Include cost info in recommendations
+
+---
+
+## FEATURE 2: QUALITY SCORE
+## ADD TO: rephraser.py
+
+Add quality scoring function to rephraser.py
+
+Add function:
+```python
+def calculate_quality_score(original_prompt: str, improved_prompt: str) -> dict
+    Purpose: Score the improvement from original to improved prompt
+    
+    Input:
+    - original_prompt: user's original messy prompt
+    - improved_prompt: the AI-rephrased prompt
+    
+    Scoring breakdown:
+    
+    Length Score (0-10):
+    - Ratio: len(improved) / len(original)
+    - More detail = higher score
+    - Formula: min(10, (improved_len / original_len) * 3)
+    
+    Specificity Score (0-10):
+    - Count technical keywords: api, database, frontend, backend, 
+      authentication, rest, graphql, responsive, stripe, react, node, 
+      python, java, docker, kubernetes
+    - Each keyword found = 1 point
+    - Formula: min(10, keyword_count)
+    
+    Clarity Score (0-10):
+    - Ratio of sentences: more sentences = better structure
+    - Formula: min(10, (sentences_improved / sentences_original) * 5)
+    
+    Overall Score:
+    - Weighted average: (length * 0.3) + (specificity * 0.4) + (clarity * 0.3)
+    
+    Return format:
+    {
+        "original_length": int,
+        "improved_length": int,
+        "length_score": float,
+        "specificity_score": float,
+        "clarity_score": float,
+        "overall_score": float,
+        "improvement_percentage": float,
+        "quality_rating": "Good" / "Excellent" / "Perfect"
+    }
+```
+
+Update rephrase() function return:
+- Include quality_score in returned data
+- Call calculate_quality_score() after rephrasing
+- Return both improved_prompt AND quality metrics
+
+---
+
+## FEATURE 3: MULTI-MODEL COMPARISON
+## ADD TO: recommender.py (or new file if preferred)
+
+Add comparison function to recommender.py
+
+Add function:
+```python
+def compare_models_on_task(prompt: str, models_list: list, effort: str, task_type: str) -> dict
+    Purpose: Compare how different models would handle the same prompt
+    
+    Input:
+    - prompt: the improved prompt
+    - models_list: list of recommended models
+    - effort: effort level (low/medium/high)
+    - task_type: task type (frontend/backend/etc)
+    
+    For each model, create comparison data:
+    - Name: model name
+    - Cost: from MODEL_PRICING lookup
+    - Speed: estimate based on model tier (fast/medium/slow)
+    - Quality tier: based on model rating
+    - Best for: what this model excels at
+    
+    Speed estimates:
+    - Open-weight (Kimi, Llama, Qwen): 0.5-1.0s
+    - Mid-tier (Sonnet, Flash): 1.0-1.5s
+    - Premium (Opus, GPT): 1.5-2.0s
+    
+    Quality tiers:
+    - Open-weight: Good (7-8/10)
+    - Mid-tier: Excellent (8-9/10)
+    - Premium: Perfect (9-10/10)
+    
+    Best for suggestions based on task_type:
+    - frontend → CSS, responsive design, UI components
+    - backend → APIs, architecture, scalability
+    - database → schema design, optimization, queries
+    - data → analysis, pandas, visualization
+    - general → writing, explaining, summaries
+    
+    Return format:
+    {
+        "comparison": [
+            {
+                "rank": 1,
+                "name": "Model Name",
+                "cost": 0.0003,
+                "speed": "0.8s",
+                "quality": "Good (7.2/10)",
+                "best_for": "Fast turnaround, cost-sensitive",
+                "recommendation_score": 9.5
+            },
+            ...
+        ],
+        "best_value": "Model Name",
+        "best_quality": "Model Name",
+        "best_speed": "Model Name"
+    }
+```
+
+Update recommend() function:
+- Add model_comparison field
+- Call compare_models_on_task() before returning
+- Include recommendation scores
+
+---
+
+## INTEGRATION POINTS
+
+Update recommend() function signature and return format:
+
+Old return:
+```python
+{
+    "cost_tier": "💲",
+    "models": [...]
+}
+```
+
+New return:
+```python
+{
+    "cost_tier": "💲",
+    "models": [...],
+    "cost_analysis": {
+        "token_count": 92,
+        "costs_per_model": [...],
+        "savings_potential": {...},
+        "recommendation": "..."
+    },
+    "model_comparison": {
+        "comparison": [...],
+        "best_value": "...",
+        "best_quality": "...",
+        "best_speed": "..."
+    }
+}
+```
+
+Update rephrase() function return:
+
+Old return: improved_prompt (string)
+
+New return:
+```python
+{
+    "improved_prompt": "...",
+    "quality_score": {
+        "overall_score": 8.2,
+        "improvement_percentage": 173,
+        "quality_rating": "Excellent"
+    }
+}
+```
+
+---
+
+## TESTING
+
+After implementing, these should work:
+
+Test 1: recommend() returns cost_analysis + model_comparison
+Test 2: rephrase() returns dict with quality_score
+Test 3: Cost savings show 70-95% for cheap vs expensive models
+Test 4: Quality score shows improvement percentage > 100%
+Test 5: Model comparison recommends best value (usually cheapest open-weight)
+
+---
+
+## IMPORTANT NOTES
+
+- Keep all existing functionality intact
+- Don't change function signatures of score_effort(), task_detector(), estimate_tokens()
+- Only update: recommender.py, rephraser.py
+- Add pricing data as module-level constant in recommender.py
+- All new functions should have docstrings
+- Return dicts should be clear and JSON-serializable (for FastAPI)
+
+---
+
+END OF ADVANCED SPECIFICATION

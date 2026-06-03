@@ -1,0 +1,242 @@
+# BUILD SPECIFICATION FOR PROMPTPILOT AI SIDE
+
+Build five complete Python files for PromptPilot AI brain.
+All files go in the project root directory.
+No external folders. Just five .py files that can be imported by FastAPI.
+
+## FILE 1: effort_scorer.py
+
+Function signature:
+def score_effort(prompt: str) -> str
+
+Purpose: Classify a prompt as "low", "medium", or "high" effort based on keywords and length.
+
+HIGH EFFORT KEYWORDS:
+architecture, architect, design the, whole, entire, system, multi-file, debug, refactor, 
+scalable, production, optimize, step by step, full plan, from scratch, database schema, 
+long-running, autonomous, multi-step
+
+LOW EFFORT KEYWORDS:
+fix, rename, what is, explain, typo, small, quick, one line, format, summarize, translate, simple
+
+LOGIC:
+- If any HIGH keyword found OR word count > 120 → return "high"
+- If any LOW keyword found AND word count < 30 → return "low"
+- If word count < 20 → return "low"
+- If word count > 60 → return "high"
+- Otherwise → return "medium"
+
+TESTS THAT MUST PASS:
+score_effort("explain what is a for loop") == "low"
+score_effort("design the full database schema from scratch with user auth") == "high"
+score_effort("add a login button") == "medium"
+
+---
+
+## FILE 2: task_detector.py
+
+Function signature:
+def detect_task(prompt: str) -> str
+
+Purpose: Detect what KIND of task the prompt describes.
+
+Returns one of: "frontend", "backend", "database", "data", "devops", "general"
+
+DETECTION KEYWORDS:
+
+FRONTEND keywords:
+react, vue, angular, svelte, css, tailwind, html, ui, ux, responsive, component, 
+layout, design, interface, button, form, animation, navbar, sidebar, modal, dashboard ui
+
+BACKEND keywords:
+backend, api, rest, graphql, server, fastapi, express, django, flask, node.js, endpoint, 
+middleware, authentication, auth, jwt, oauth, microservice
+
+DATABASE keywords:
+database, db, sql, postgres, postgresql, mysql, mongo, mongodb, schema, migration, 
+query, table, index, orm, prisma, supabase, firebase
+
+DATA keywords:
+data analysis, pandas, numpy, chart, visualization, csv, dataset, statistics, 
+machine learning, ml, model training, matplotlib, seaborn
+
+DEVOPS keywords:
+docker, kubernetes, ci/cd, deploy, nginx, aws, cloud, terraform, pipeline, github actions
+
+LOGIC:
+Count keyword matches for each task type.
+Return the task type with the most matches.
+If no matches, return "general".
+
+TESTS THAT MUST PASS:
+detect_task("build a responsive contact form with react and tailwind") == "frontend"
+detect_task("create a REST API endpoint for user authentication") == "backend"
+detect_task("design a postgres database schema for e-commerce") == "database"
+detect_task("analyze sales data with pandas") == "data"
+
+---
+
+## FILE 3: recommender.py
+
+Function signature:
+def recommend(effort: str, task_type: str = "general", user_api_key=None, provider: str = "groq") -> dict
+
+Purpose: Return 2-3 recommended models based on effort level and task type.
+
+RETURN FORMAT:
+{
+    "cost_tier": "💲" or "💲💲" or "💲💲💲",
+    "models": [
+        {"name": "Model Name", "tier": "open-weight (free path)" or "premium (needs key)", "why": "reason", "costTier": "💲"},
+        {"name": "Model Name 2", "tier": "...", "why": "...", "costTier": "💲💲"},
+    ]
+}
+
+EFFORT TIERS:
+- high effort → cost_tier = "💲💲💲"
+- medium effort → cost_tier = "💲💲"
+- low effort → cost_tier = "💲"
+
+MODEL TABLE (EMBEDDED IN CODE):
+
+HIGH EFFORT MODELS:
+- Kimi K2.6 (groq provider) → Tier: open-weight (free path), Why: Agent swarm; strong agentic coding, CostTier: 💲
+- Claude Opus 4.8 (anthropic provider) → Tier: premium (needs key), Why: Best overall coding + architecture, CostTier: 💲💲💲
+- GPT-5.5 (openai provider) → Tier: premium (needs key), Why: Tied at top for coding; leads frontend, CostTier: 💲💲💲
+- Gemini 3.1 Pro (google provider) → Tier: premium (needs key), Why: Leads reasoning & data analysis, CostTier: 💲💲💲
+- GLM-5.1 (openrouter provider) → Tier: premium (needs key), Why: Strongest open-source coding; 8hr execution, CostTier: 💲💲
+- MiMo V2.5 Pro (openrouter provider) → Tier: premium (needs key), Why: Highest agentic score; 1M context, CostTier: 💲💲
+
+MEDIUM EFFORT MODELS:
+- Kimi K2.6 (groq provider) → Tier: open-weight (free path), Why: Fast, cheap, frontier-quality, CostTier: 💲
+- Qwen3 32B (groq provider) → Tier: open-weight (free path), Why: Has thinking mode for reasoning, CostTier: 💲
+- Gemini 3.5 Flash (google provider) → Tier: premium (needs key), Why: Near-frontier at lower cost, CostTier: 💲💲
+- Claude Sonnet 4.6 (anthropic provider) → Tier: premium (needs key), Why: Best value for everyday coding, CostTier: 💲💲
+- Mistral Medium 3.5 (openrouter provider) → Tier: premium (needs key), Why: 128B dense; multimodal; solid, CostTier: 💲💲
+
+LOW EFFORT MODELS:
+- Llama 3.1 8B Instant (groq provider) → Tier: open-weight (free path), Why: Fastest & cheapest; high throughput, CostTier: 💲
+- MiniMax M2.7 (openrouter provider) → Tier: premium (needs key), Why: Cheapest frontier model, CostTier: 💲
+- Claude Haiku 4.5 (anthropic provider) → Tier: premium (needs key), Why: Top fast model for Q&A, CostTier: 💲
+- Gemini Flash Lite (google provider) → Tier: premium (needs key), Why: Cheap; low hallucination, CostTier: 💲
+
+TASK-TYPE OVERRIDES (prioritize these if task type matches):
+- IF task_type == "frontend": boost Qwen 3.6 Plus and GPT-5.5 to top
+- IF task_type == "backend": boost GLM-5.1 and Claude Opus 4.8 to top
+- IF task_type == "database": boost GLM-5.1 and Claude Opus 4.8 to top
+- IF task_type == "data": boost Kimi K2.6 and Gemini 3.1 Pro to top
+
+LOGIC:
+1. If no user_api_key, only show models where provider == "groq"
+2. If user_api_key exists, show all models (groq, anthropic, openai, google, openrouter)
+3. Check task_type overrides first. If overrides exist for this task, show those models first.
+4. Fill remaining slots from effort-based tier
+5. Cap at 3 models max
+6. For each model, set tier to "open-weight (free path)" if groq, else "premium (needs key)"
+
+TESTS THAT MUST PASS:
+result = recommend("high", "backend", None, "groq")
+  → cost_tier should be "💲💲💲"
+  → all models should have provider == "groq" or mention Groq in name
+
+result = recommend("low", "general", "some_key", "openrouter")
+  → cost_tier should be "💲"
+  → models should include both groq AND premium options (Claude, GPT, etc.)
+
+---
+
+## FILE 4: token_estimator.py
+
+Function signature:
+def estimate_tokens(text: str) -> int
+
+Purpose: Estimate how many tokens a text uses.
+
+LOGIC:
+return max(1, round(len(text) / 4))
+
+Explanation: English text averages ~4 characters per token. This is a rough but reliable estimate.
+
+TESTS THAT MUST PASS:
+estimate_tokens("Hello world") == 3  (11 chars / 4 ≈ 3)
+estimate_tokens("") == 1  (empty string returns at least 1)
+
+---
+
+## FILE 5: rephraser.py
+
+This is the most important file. It handles ALL four API providers.
+
+DEPENDENCIES:
+groq, anthropic, openai, python-dotenv
+
+Uses .env file for default keys:
+GROQ_API_KEY=your_key_here
+
+PROVIDER DETECTION:
+Function: _detect_provider(api_key: str) -> str
+Logic:
+  - If api_key starts with "sk-ant-" → return "anthropic"
+  - If api_key starts with "sk-or-" → return "openrouter"
+  - If api_key starts with "sk-" (but not above) → return "openai"
+  - Otherwise → return "groq"
+
+CLIENT FACTORY:
+Function: _get_client(user_api_key=None, provider="groq")
+Returns: (client, model_name) tuple
+Logic:
+  - If provider == "groq": return Groq(api_key=...), "llama-3.3-70b-versatile"
+  - If provider == "anthropic": return Anthropic(api_key=...), "claude-opus-4-1"
+  - If provider == "openai": return OpenAI(api_key=...), "gpt-4-turbo"
+  - If provider == "openrouter": return OpenAI(base_url="https://openrouter.ai/api/v1", api_key=...), "moonshotai/kimi-k2-instruct-0905"
+
+SYSTEM PROMPTS:
+
+REPHRASE_SYSTEM_PROMPT:
+"You are an expert prompt engineer. Rewrite the user's rough prompt into a clear, well-structured prompt that will get great results from an AI model. Rules: Keep the user's original intent. Do NOT answer the prompt — only rewrite it. Add: a clear role/persona, the goal, any needed context, the desired output format, and constraints. Be concise. No preamble, no explanation. Output ONLY the improved prompt. If the input is in broken or non-native English, fix it cleanly while keeping the meaning."
+
+STRATEGY_QUESTIONS_PROMPT:
+"The user will describe a project idea. Ask them 3-4 short clarifying questions to understand it better. Each question MUST have 2-4 short clickable options. Respond ONLY in this exact JSON format, no other text: {\"questions\": [{\"question\": \"What's the scale?\", \"options\": [\"Just for me\", \"Small group\", \"Public app\"]}, ...]}. Do NOT generate a plan yet."
+
+STRATEGY_PLAN_PROMPT:
+"You are a senior technical mentor. The user described an idea and answered some clarifying questions. Produce a structured plan: Goal (1 line), Core Features (MVP vs nice-to-have), Suggested Stack/Tools, Step-by-step Build Order, Main Risks. End with a section titled 'Starter Prompt:' containing a ready-to-paste prompt they can give an AI coding tool to begin. Be practical and concise."
+
+FUNCTIONS:
+
+Function: rephrase(prompt: str, mode: str = "rephrase", user_api_key=None, provider: str = "groq") -> str
+Purpose: Rewrite a prompt or generate a plan depending on mode.
+Logic:
+  1. If mode == "strategy_plan", use STRATEGY_PLAN_PROMPT. Else use REPHRASE_SYSTEM_PROMPT.
+  2. Call _get_client(user_api_key, provider) to get the right client
+  3. Call client.chat.completions.create() with:
+     - model (from _get_client)
+     - messages=[{"role": "system", "content": system_prompt}, {"role": "user", "content": prompt}]
+     - temperature=0.4
+     - max_tokens=1024
+  4. Return response.choices[0].message.content.strip()
+
+Function: generate_strategy_questions(idea: str, user_api_key=None, provider: str = "groq") -> dict
+Purpose: Generate clarifying questions as JSON.
+Logic:
+  1. Call _get_client(user_api_key, provider)
+  2. Call client.chat.completions.create() with STRATEGY_QUESTIONS_PROMPT
+  3. Parse the response as JSON (strip markdown backticks if present)
+  4. Return the parsed JSON dict
+
+Function: generate_strategy_plan(idea: str, answers: dict, user_api_key=None, provider: str = "groq") -> str
+Purpose: Generate the full plan given idea + answers.
+Logic:
+  1. Build context string from idea and answers
+  2. Call rephrase(context, mode="strategy_plan", user_api_key, provider)
+  3. Return the plan string
+
+IMPORTANT NOTES:
+- Support ALL four providers seamlessly
+- Auto-detect provider from key prefix
+- Same temperature and max_tokens for all providers
+- Include error handling for API calls
+- Include docstrings for each function
+
+---
+
+END OF BUILD SPECIFICATION
